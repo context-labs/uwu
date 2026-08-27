@@ -168,7 +168,7 @@ This type is for any other OpenAI-compatible API endpoint, such as Ollama, LM St
 
 #### Context Configuration (Optional)
 
-`uwu` can include recent command history from your shell to provide better context for command generation. This feature is disabled by default but can be enabled. When enabled, `uwu` includes the raw last N lines from your shell history (e.g., bash, zsh, fish), preserving any extra metadata your shell records:
+`uwu` can include recent command history from your shell to provide better context for command generation. This feature is disabled by default but can be enabled. When enabled, `uwu` reads the last N lines from your shell history (e.g., bash, zsh, fish) and scrubs common credential forms before placing them in the model request. Redaction is defense in depth, not a guarantee that arbitrary application-specific secrets are safe to share: only enable this option when you accept sending the resulting context to the configured provider.
 
 ```json
 {
@@ -183,8 +183,8 @@ This type is for any other OpenAI-compatible API endpoint, such as Ollama, LM St
 ```
 
 - `enabled`: Whether to include command history context (default: `false`)
-- `maxHistoryCommands`: Number of recent commands to include (default: `10`)
-  When enabled, `uwu` automatically detects and parses history from bash, zsh, and fish shells.
+- `maxHistoryCommands`: Number of recent commands to include (default: `10`). Values are capped at `50`.
+  When enabled, `uwu` automatically detects and parses history from bash, zsh, and fish shells. Common assignments, secret flags, bearer tokens, provider token formats, and PEM private-key blocks are replaced with redaction markers before transmission.
 
 ##### Notes on history scanning performance
 
@@ -234,6 +234,7 @@ uwu() {
   cmd="$(uwu-cli "$@")" || return
   vared -p "" -c cmd
   print -s -- "$cmd"   # add to history
+  # Review the generated command before executing it.
   eval "$cmd"
 }
 ```
@@ -252,6 +253,7 @@ uwu() {
   # requires interactive shell and Bash 4+
   read -e -i "$cmd" -p "" cmd || return
   builtin history -s -- "$cmd"
+  # Review the generated command before executing it.
   eval -- "$cmd"
 }
 ```

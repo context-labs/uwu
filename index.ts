@@ -131,6 +131,10 @@ if (!commandDescription) {
   process.exit(1);
 }
 
+function getErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function sanitizeResponse(content: string): string {
   if (!content) return "";
 
@@ -264,8 +268,8 @@ ${historyContext}`;
           },
         ],
       });
-      // @ts-ignore
-      const raw = response.content?.[0].text ?? response?.text ?? '';
+      const firstContentBlock = response.content[0];
+      const raw = firstContentBlock?.type === "text" ? firstContentBlock.text : "";
       return sanitizeResponse(String(raw));
     }
 
@@ -323,13 +327,16 @@ try {
   if (config.clipboard) {
     try {
       await copyToClipboard(command);
-    } catch (clipboardError: any) {
-      console.error("Warning: Failed to copy to clipboard:", clipboardError.message);
+    } catch (clipboardError: unknown) {
+      console.error(
+        "Warning: Failed to copy to clipboard:",
+        getErrorMessage(clipboardError),
+      );
     }
   }
 
   console.log(command);
-} catch (error: any) {
-  console.error("Error generating command:", error.message);
+} catch (error: unknown) {
+  console.error("Error generating command:", getErrorMessage(error));
   process.exit(1);
 }
